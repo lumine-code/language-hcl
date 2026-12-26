@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
@@ -41,7 +43,7 @@ describe("HCL Tree-sitter highlights", () => {
     for (let count = 0; count <= occurrence; count++) {
       index = text.indexOf(needle, index + 1);
     }
-    expect(index).not.toBe(-1);
+    assert.notEqual(index, -1);
     return index;
   }
 
@@ -85,18 +87,18 @@ describe("HCL Tree-sitter highlights", () => {
         const keywordScope = `keyword.control.${variant.suffix}`;
         const supportScope = `support.type.${variant.suffix}`;
 
-        expect(scopesIn("service")).toContain(keywordScope);
-        expect(scopesIn("root")).toContain(keywordScope);
-        expect(scopesIn("service")).not.toContain(supportScope);
-        expect(scopesIn("root")).not.toContain(supportScope);
-        expect(scopesIn("nested")).toContain(keywordScope);
-        expect(scopesIn("nested")).toContain(supportScope);
-        expect(scopesIn("child")).toContain(keywordScope);
-        expect(scopesIn("child")).toContain(supportScope);
-        expect(scopesIn("value")).toContain(`variable.other.member.${variant.suffix}`);
-        expect(scopesIn("value")).not.toContain(supportScope);
-        expect(scopesIn('"quoted"', 1)).toContain(`string.quoted.double.${variant.suffix}`);
-        expect(scopesIn('"quoted"', 1)).not.toContain(keywordScope);
+        assert.ok(scopesIn("service").includes(keywordScope));
+        assert.ok(scopesIn("root").includes(keywordScope));
+        assert.ok(!scopesIn("service").includes(supportScope));
+        assert.ok(!scopesIn("root").includes(supportScope));
+        assert.ok(scopesIn("nested").includes(keywordScope));
+        assert.ok(scopesIn("nested").includes(supportScope));
+        assert.ok(scopesIn("child").includes(keywordScope));
+        assert.ok(scopesIn("child").includes(supportScope));
+        assert.ok(scopesIn("value").includes(`variable.other.member.${variant.suffix}`));
+        assert.ok(!scopesIn("value").includes(supportScope));
+        assert.ok(scopesIn('"quoted"', 1).includes(`string.quoted.double.${variant.suffix}`));
+        assert.ok(!scopesIn('"quoted"', 1).includes(keywordScope));
       });
 
       it("returns nested block-label captures when the outer block starts before the viewport", async () => {
@@ -118,8 +120,12 @@ describe("HCL Tree-sitter highlights", () => {
             capture.name === `keyword.control.${variant.suffix}` ||
             capture.name === `support.type.${variant.suffix}`,
         );
-        expect(captures.every((capture) => capture.node.startPosition.row === 3)).toBe(true);
-        expect(captures.map((capture) => `${capture.name}:${capture.node.text}`).sort()).toEqual(
+        assert.equal(
+          captures.every((capture) => capture.node.startPosition.row === 3),
+          true,
+        );
+        assert.deepEqual(
+          captures.map((capture) => `${capture.name}:${capture.node.text}`).sort(),
           [
             `keyword.control.${variant.suffix}:child`,
             `keyword.control.${variant.suffix}:nested`,
@@ -136,13 +142,14 @@ describe("HCL Tree-sitter highlights", () => {
         await setUp(variant, lines.join("\r\n"));
 
         const captures = await rawCaptures(3000, 3006);
-        expect(captures.length).toBeLessThanOrEqual(variant.suffix === "hcl" ? 90 : 100);
-        expect(
+        assert.ok(captures.length <= (variant.suffix === "hcl" ? 90 : 100));
+        assert.equal(
           captures.every(
             (capture) =>
               capture.node.startPosition.row >= 3000 && capture.node.startPosition.row < 3006,
           ),
-        ).toBe(true);
+          true,
+        );
       });
     });
   }
@@ -150,13 +157,17 @@ describe("HCL Tree-sitter highlights", () => {
   it("keeps unbounded block contexts leaf-rooted in both base queries", () => {
     for (const variant of VARIANTS) {
       const query = fs
-        .readFileSync(path.join(__dirname, "..", "grammars", variant.query), "utf8")
+        .readFileSync(path.join(__dirname, "../..", "grammars", variant.query), "utf8")
         .replaceAll("\r\n", "\n");
-      expect(query).toContain(
-        `((identifier) @keyword.control.${variant.suffix}\n  (#is? test.childOfType block))`,
+      assert.ok(
+        query.includes(
+          `((identifier) @keyword.control.${variant.suffix}\n  (#is? test.childOfType block))`,
+        ),
       );
-      expect(query).toContain(
-        `((identifier) @support.type.${variant.suffix}\n  (#is? test.childOfType block)\n  (#is? test.typeAt "parent.parent.parent block"))`,
+      assert.ok(
+        query.includes(
+          `((identifier) @support.type.${variant.suffix}\n  (#is? test.childOfType block)\n  (#is? test.typeAt "parent.parent.parent block"))`,
+        ),
       );
     }
   });
